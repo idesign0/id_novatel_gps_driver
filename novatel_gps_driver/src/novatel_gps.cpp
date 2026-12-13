@@ -38,6 +38,49 @@
 #include <netinet/udp.h>
 #include <netinet/tcp.h>
 #include <netinet/ip.h>
+
+#ifdef __APPLE__
+// macOS ships these headers with BSD layouts/names (ether_header, struct ip, tcphdr::th_off).
+// The pcap reader below uses the Linux names, so provide Linux-layout equivalents
+// (little-endian bitfield order, as on every Apple target).
+struct ethhdr
+{
+  uint8_t h_dest[6];
+  uint8_t h_source[6];
+  uint16_t h_proto;
+} __attribute__((packed));
+struct iphdr
+{
+  uint8_t ihl : 4;
+  uint8_t version : 4;
+  uint8_t tos;
+  uint16_t tot_len;
+  uint16_t id;
+  uint16_t frag_off;
+  uint8_t ttl;
+  uint8_t protocol;
+  uint16_t check;
+  uint32_t saddr;
+  uint32_t daddr;
+};
+struct novatel_linux_tcphdr
+{
+  uint16_t source;
+  uint16_t dest;
+  uint32_t seq;
+  uint32_t ack_seq;
+  uint8_t res1 : 4;
+  uint8_t doff : 4;
+  uint8_t flags;
+  uint16_t window;
+  uint16_t check;
+  uint16_t urg_ptr;
+};
+#define tcphdr novatel_linux_tcphdr
+static_assert(sizeof(ethhdr) == 14, "ethhdr layout");
+static_assert(sizeof(iphdr) == 20, "iphdr layout");
+static_assert(sizeof(novatel_linux_tcphdr) == 20, "tcphdr layout");
+#endif
 #include <novatel_gps_driver/novatel_gps.h>
 
 #include <boost/algorithm/string/join.hpp>
